@@ -1,6 +1,7 @@
 package com.yawl.beans;
 
 import com.yawl.beans.model.BeanDefinition;
+import com.yawl.exception.CircularDependencyException;
 import com.yawl.exception.DuplicateBeanException;
 import com.yawl.exception.NoSuchBeanException;
 import org.junit.jupiter.api.Test;
@@ -10,6 +11,7 @@ import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class BeanDependencyGraphTest {
     @Test
@@ -42,6 +44,30 @@ class BeanDependencyGraphTest {
 
         var thrown = assertThrows(DuplicateBeanException.class, () -> graph.validate(Set.of(definition1, definition2)));
         assertEquals("Bean with name test already exists", thrown.getMessage());
+    }
+
+    @Test
+    void validate_selfDependency_throws() throws Exception {
+        var graph = new BeanDependencyGraph(new ApplicationContext());
+        var selfDependency = new BeanDefinition("test", String.class);
+        var definition = new BeanDefinition("test", String.class, List.of(selfDependency), null);
+
+        var thrown = assertThrows(CircularDependencyException.class, () -> graph.validate(Set.of(definition)));
+        assertEquals("Circular dependency detected: java.lang.String -> java.lang.String", thrown.getMessage());
+    }
+
+    @Test
+    void validate_circularDependency_throws() throws Exception {
+        var graph = new BeanDependencyGraph(new ApplicationContext());
+        var dependencyOnA = new BeanDefinition("a", String.class);
+        var dependencyOnB = new BeanDefinition("b", Integer.class);
+        var a = new BeanDefinition("a", String.class, List.of(dependencyOnB), null);
+        var b = new BeanDefinition("b", Integer.class, List.of(dependencyOnA), null);
+
+        var thrown = assertThrows(CircularDependencyException.class, () -> graph.validate(Set.of(a, b)));
+        // the graph may start the DFS from either bean depending on Set iteration order, so either rotation of the cycle is valid
+        assertTrue(thrown.getMessage().equals("Circular dependency detected: java.lang.String -> java.lang.Integer -> java.lang.String")
+                || thrown.getMessage().equals("Circular dependency detected: java.lang.Integer -> java.lang.String -> java.lang.Integer"));
     }
 
     @Test

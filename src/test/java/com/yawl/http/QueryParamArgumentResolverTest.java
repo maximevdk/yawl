@@ -29,6 +29,15 @@ class QueryParamArgumentResolverTest {
     }
 
     @Test
+    void resolve_queryParamWithFallbackAvailable_returns() throws Exception {
+        var request = new MockHttpServletRequest();
+        request.setParameters(Map.of("testFallbackParam", "test2"));
+
+        var result = resolver.resolve(request, null, parameter("parameterWithQueryParamNameFallback"));
+        assertThat(result).isEqualTo("test2");
+    }
+
+    @Test
     void resolve_nonRequiredQueryParamUnAvailable_returnsNull() throws Exception {
         var request = new MockHttpServletRequest();
 

@@ -16,7 +16,7 @@ public @interface RequestHeader {
      *
      * @return the header name
      */
-    String name();
+    String name() default "";
 
     /**
      * Whether the header is required.

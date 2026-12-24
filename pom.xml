@@ -18,7 +18,7 @@
         <log4j.version>2.25.4</log4j.version>
         <logback.version>1.5.32</logback.version>
         <tomcat.version>11.0.29</tomcat.version>
-        <httpclient.version>5.6.3</httpclient.version>
+        <httpclient.version>5.7</httpclient.version>
         <classgraph.version>4.8.184</classgraph.version>
         <validation-api.version>3.1.1</validation-api.version>
 
@@ -224,12 +224,12 @@
                                         <limit>
                                             <counter>INSTRUCTION</counter>
                                             <value>COVEREDRATIO</value>
-                                            <minimum>0.80</minimum>
+                                            <minimum>0.90</minimum>
                                         </limit>
                                         <limit>
                                             <counter>BRANCH</counter>
                                             <value>COVEREDRATIO</value>
-                                            <minimum>0.80</minimum>
+                                            <minimum>0.90</minimum>
                                         </limit>
                                     </limits>
                                 </rule>

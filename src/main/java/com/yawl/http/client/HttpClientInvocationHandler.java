@@ -22,6 +22,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.function.Function;
 
+import static com.yawl.common.util.StringUtils.firstNonEmpty;
+
 /**
  * This class serves as a proxy for {@code com.yawl.annotations.HttpClient} annotated interfaces.
  *
@@ -45,17 +47,20 @@ public record HttpClientInvocationHandler(HttpExecutor executor) implements Invo
             }
 
             if (parameter.isAnnotationPresent(PathParam.class)) {
-                params.add(Parameter.path(parameter.getName(), args[i]));
+                var annotation = parameter.getAnnotation(PathParam.class);
+                params.add(Parameter.path(firstNonEmpty(annotation.name(), parameter.getName()), args[i]));
                 continue;
             }
 
             if (parameter.isAnnotationPresent(QueryParam.class)) {
-                params.add(Parameter.query(parameter.getName(), args[i]));
+                var annotation = parameter.getAnnotation(QueryParam.class);
+                params.add(Parameter.query(firstNonEmpty(annotation.name(), parameter.getName()), args[i]));
                 continue;
             }
 
             if (parameter.isAnnotationPresent(RequestHeader.class)) {
-                headers.put(parameter.getName(), (String) args[i]);
+                var annotation = parameter.getAnnotation(RequestHeader.class);
+                headers.put(firstNonEmpty(annotation.name(), parameter.getName()), (String) args[i]);
                 continue;
             }
         }
@@ -82,7 +87,8 @@ public record HttpClientInvocationHandler(HttpExecutor executor) implements Invo
             new MappingDescriptor<>(DeleteMapping.class, DeleteMapping::path, HttpMethod.DELETE)
     );
 
-    private record MappingDescriptor<A extends Annotation>(Class<A> annotationType, Function<A, String> pathExtractor, HttpMethod httpMethod) {
+    private record MappingDescriptor<A extends Annotation>(Class<A> annotationType, Function<A, String> pathExtractor,
+                                                           HttpMethod httpMethod) {
         public String getMethodPath(Method method) {
             var annotation = method.getAnnotation(annotationType);
             return pathExtractor.apply(annotation);

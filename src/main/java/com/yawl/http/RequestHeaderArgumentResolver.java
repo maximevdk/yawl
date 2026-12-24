@@ -8,6 +8,8 @@ import jakarta.servlet.http.HttpServletRequest;
 
 import java.lang.reflect.Parameter;
 
+import static com.yawl.common.util.StringUtils.firstNonEmpty;
+
 /**
  * Resolves handler method parameters annotated with {@link com.yawl.annotations.RequestHeader} from HTTP headers.
  */
@@ -20,7 +22,7 @@ public class RequestHeaderArgumentResolver implements HttpMethodArgumentResolver
     @Override
     public Object resolve(HttpServletRequest request, Route route, Parameter parameter) {
         var requestHeader = parameter.getAnnotation(RequestHeader.class);
-        var headerName = requestHeader.name() != null ? requestHeader.name() : parameter.getName();
+        var headerName = firstNonEmpty(requestHeader.name(), parameter.getName());
 
         var values = StringUtils.parse(request.getHeader(headerName), parameter.getParameterizedType());
         if (values == null && requestHeader.required()) {

@@ -10,6 +10,8 @@ import java.lang.reflect.Parameter;
 import java.util.Arrays;
 import java.util.Optional;
 
+import static com.yawl.common.util.StringUtils.firstNonEmpty;
+
 /**
  * Resolves handler method parameters annotated with {@link com.yawl.annotations.QueryParam} from query string parameters.
  */
@@ -22,7 +24,7 @@ public class QueryParamArgumentResolver implements HttpMethodArgumentResolver {
     @Override
     public Object resolve(HttpServletRequest request, Route route, Parameter parameter) {
         var queryParam = parameter.getAnnotation(QueryParam.class);
-        var parameterName = queryParam.name() != null ? queryParam.name() : parameter.getName();
+        var parameterName = firstNonEmpty(queryParam.name(), parameter.getName());
 
         var values = Optional.ofNullable(request.getParameterValues(parameterName))
                 .stream()

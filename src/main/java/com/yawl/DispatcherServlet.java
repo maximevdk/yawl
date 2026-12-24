@@ -23,6 +23,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.io.IOException;
+import java.lang.reflect.InvocationTargetException;
+import java.lang.reflect.Method;
 import java.util.Arrays;
 
 /**
@@ -59,7 +61,7 @@ public class DispatcherServlet extends HttpServlet {
 
             var response = invokeRoute(req, destination);
             writeResponse(destination.responseInfo().contentType(), response, resp);
-        } catch (Exception ex) {
+        } catch (Throwable ex) {
             log.error(ex.getMessage(), ex);
 
             var response = exceptionHandler.handle(ex);
@@ -67,14 +69,12 @@ public class DispatcherServlet extends HttpServlet {
         }
     }
 
-    private HttpResponse<?> invokeRoute(HttpServletRequest req, RegisteredRoute destination) throws Exception {
+    private HttpResponse<?> invokeRoute(HttpServletRequest req, RegisteredRoute destination) throws Throwable {
         var method = destination.method();
         var parameters = Arrays.stream(destination.method().getParameters())
                 .map(parameter -> argumentResolver.resolveParameter(req, destination.route(), parameter))
                 .toArray();
-
-        var controllerInstance = applicationContext.getBeanByTypeOrThrow(method.getDeclaringClass());
-        var result = method.invoke(controllerInstance, parameters);
+        var result = invokeMethodOnController(method, parameters);
 
         if (result != null) {
             return HttpResponse.ok(result, destination.responseInfo().status());
@@ -82,6 +82,15 @@ public class DispatcherServlet extends HttpServlet {
             return HttpResponse.noContent(destination.responseInfo().status());
         } else {
             return HttpResponse.notFound("Entity not found");
+        }
+    }
+
+    private Object invokeMethodOnController(Method method, Object[] parameters) throws Throwable {
+        var controllerInstance = applicationContext.getBeanByTypeOrThrow(method.getDeclaringClass());
+        try {
+            return method.invoke(controllerInstance, parameters);
+        } catch (InvocationTargetException ex) {
+            throw ex.getCause();
         }
     }
 
