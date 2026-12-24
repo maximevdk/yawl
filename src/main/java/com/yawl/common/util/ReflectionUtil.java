@@ -4,6 +4,7 @@ import com.yawl.exception.NoAccessibleConstructorFoundException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.lang.reflect.AccessibleObject;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.util.Arrays;
@@ -50,7 +51,7 @@ public final class ReflectionUtil {
         log.trace("Finding suitable constructor for class {}", (Object) clazz.getConstructors());
         var argumentTypes = Arrays.stream(args).map(Object::getClass).toArray(Class[]::new);
         var constructor = Arrays.stream(clazz.getDeclaredConstructors())
-                .filter(c -> c.canAccess(null))
+                .filter(AccessibleObject::trySetAccessible)
                 .filter(c -> c.getParameterCount() == args.length)
                 //TODO: also validate argument types.filter(c -> Arrays.deepEquals(c.getParameterTypes(), argumentTypes))
                 .findFirst().orElseThrow(() -> NoAccessibleConstructorFoundException.of(clazz, args));

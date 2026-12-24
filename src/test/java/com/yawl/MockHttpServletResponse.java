@@ -15,6 +15,7 @@ import java.util.Locale;
 public class MockHttpServletResponse implements HttpServletResponse {
     private TestOutputStream outputStream;
     private int contentLength;
+    private int status;
 
     public MockHttpServletResponse() {
         this.outputStream = new TestOutputStream();
@@ -95,12 +96,12 @@ public class MockHttpServletResponse implements HttpServletResponse {
 
     @Override
     public void setStatus(int sc) {
-
+        this.status = sc;
     }
 
     @Override
     public int getStatus() {
-        return 0;
+        return status;
     }
 
     @Override

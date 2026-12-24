@@ -17,7 +17,8 @@ import java.util.stream.Collectors;
  * Utility methods for string manipulation, parsing, and type conversion.
  */
 public final class StringUtils {
-    private StringUtils() {}
+    private StringUtils() {
+    }
 
     private static final Map<Type, Function<String, ?>> STRING_PARSER_FN = Map.of(
             int.class, Integer::parseInt,
@@ -152,5 +153,11 @@ public final class StringUtils {
         }
 
         return object.toString();
+    }
+
+    public static String firstNonEmpty(String... strings) {
+        return Arrays.stream(strings)
+                .filter(StringUtils::hasText)
+                .findFirst().orElseThrow(() -> new IllegalArgumentException("No non empty string provided"));
     }
 }

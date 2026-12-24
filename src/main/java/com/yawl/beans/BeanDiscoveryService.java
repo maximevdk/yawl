@@ -20,6 +20,7 @@ import java.lang.reflect.Constructor;
 import java.lang.reflect.Method;
 import java.lang.reflect.Parameter;
 import java.util.Arrays;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -90,13 +91,13 @@ public class BeanDiscoveryService {
             throw new IllegalArgumentException("No config class provided");
         }
 
-        if (!visited.add(configClass)) {
-            return Set.of();
-        }
-
         var condition = configClass.getAnnotation(Conditional.class);
         if (condition != null && !hasEnabledCondition(condition)) {
             log.trace("Ignored config class {} because property does not match", configClass);
+            return Set.of();
+        }
+
+        if (!visited.add(configClass)) {
             return Set.of();
         }
 
@@ -133,7 +134,7 @@ public class BeanDiscoveryService {
                     .map(this::map);
             var configuration = info.getDeclaredConstructorInfo().stream()
                     .filter(MethodInfo::isConstructor)
-                    .max(MethodInfo::compareTo)
+                    .max(Comparator.comparingInt(m -> m.getParameterInfo().length))
                     .stream()
                     .map(MethodInfo::loadClassAndGetConstructor)
                     .map(this::map);
@@ -147,7 +148,7 @@ public class BeanDiscoveryService {
 
         return info.getDeclaredConstructorInfo().stream()
                 .filter(MethodInfo::isConstructor)
-                .max(MethodInfo::compareTo)
+                .max(Comparator.comparingInt(m -> m.getParameterInfo().length))
                 .stream()
                 .map(MethodInfo::loadClassAndGetConstructor)
                 .map(this::map);

@@ -8,6 +8,8 @@ import jakarta.servlet.http.HttpServletRequest;
 
 import java.lang.reflect.Parameter;
 
+import static com.yawl.common.util.StringUtils.firstNonEmpty;
+
 /**
  * Resolves handler method parameters annotated with {@link com.yawl.annotations.PathParam} from the request URI.
  */
@@ -20,7 +22,7 @@ public class PathParamArgumentResolver implements HttpMethodArgumentResolver {
     @Override
     public Object resolve(HttpServletRequest request, Route route, Parameter parameter) {
         var pathParam = parameter.getAnnotation(PathParam.class);
-        var parameterName = pathParam.name() != null ? pathParam.name() : parameter.getName();
+        var parameterName = firstNonEmpty(pathParam.name(), parameter.getName());
         var pathParams = route.extractVariables(request.getRequestURI());
 
         var value = StringUtils.parse(pathParams.get(parameterName), parameter.getParameterizedType());

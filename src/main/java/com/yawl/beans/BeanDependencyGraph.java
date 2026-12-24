@@ -1,11 +1,14 @@
 package com.yawl.beans;
 
 import com.yawl.beans.model.BeanDefinition;
+import com.yawl.exception.CircularDependencyException;
 import com.yawl.exception.DuplicateBeanException;
 import com.yawl.exception.NoSuchBeanException;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -37,6 +40,42 @@ class BeanDependencyGraph {
                 }
             }
         }
+
+        var visited = new HashSet<BeanDefinition>();
+        for (BeanDefinition definition : definitions) {
+            detectCycle(definition, new LinkedHashSet<>(), visited);
+        }
+    }
+
+    private void detectCycle(BeanDefinition definition, LinkedHashSet<BeanDefinition> path, Set<BeanDefinition> visited) {
+        if (!path.add(definition)) {
+            throw CircularDependencyException.forCycle(cyclePath(path, definition));
+        }
+
+        if (visited.add(definition)) {
+            for (BeanDefinition dependency : definition.dependencies()) {
+                detectCycle(getDefinitionByNameAndOrType(dependency.name(), dependency.type()), path, visited);
+            }
+        }
+
+        path.remove(definition);
+    }
+
+    private static List<Class<?>> cyclePath(LinkedHashSet<BeanDefinition> path, BeanDefinition closingDefinition) {
+        var cycle = new ArrayList<Class<?>>();
+        var started = false;
+
+        for (BeanDefinition definition : path) {
+            started = started || definition.equals(closingDefinition);
+
+            if (started) {
+                cycle.add(definition.type());
+            }
+        }
+
+        cycle.add(closingDefinition.type());
+
+        return cycle;
     }
 
     private void addBeanToGraph(BeanDefinition definition) {

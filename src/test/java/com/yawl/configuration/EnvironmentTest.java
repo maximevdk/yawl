@@ -8,6 +8,7 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class EnvironmentTest {
@@ -40,6 +41,6 @@ class EnvironmentTest {
         assertFalse(environment.containsPropertyWithValue("unknown", "value1"));
         assertTrue(environment.containsPropertyWithValue("unknown", null));
 
-        assertTrue(environment.containsPropertyWithValue(null, null));
+        assertThrows(IllegalArgumentException.class, () -> environment.containsPropertyWithValue(null, "test"));
     }
 }

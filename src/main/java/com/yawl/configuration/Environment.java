@@ -33,6 +33,10 @@ public record Environment(List<PropertySource> sources) {
     }
 
     public boolean containsPropertyWithValue(String key, String value) {
+        if (key == null) {
+            throw new IllegalArgumentException("key can't be null");
+        }
+
         var property = getProperty(key).orElse(null);
 
         if (property == null) {
@@ -52,6 +56,5 @@ public record Environment(List<PropertySource> sources) {
                 .filter(Objects::nonNull)
                 .findFirst();
     }
-
 
 }
