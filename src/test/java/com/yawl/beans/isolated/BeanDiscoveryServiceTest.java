@@ -1,6 +1,7 @@
 package com.yawl.beans.isolated;
 
 import com.yawl.MapPropertySource;
+import com.yawl.MockClassLoader;
 import com.yawl.annotations.Bean;
 import com.yawl.annotations.Conditional;
 import com.yawl.annotations.ConditionalOnClass;
@@ -97,6 +98,17 @@ class BeanDiscoveryServiceTest {
                 .isEmpty();
     }
 
+    @Test
+    void discoverFromConfigClass_conditionalClassMissing_returnsEmpty() throws ClassNotFoundException {
+        //Loads a fresh copy of Test13.class through a class loader that cannot find Test12.
+        var loader = new MockClassLoader(List.of(Test13.class), List.of(Test12.class));
+        var config = loader.loadClass(Test13.class.getName());
+
+        assertThat(service.discoverFromConfigClass(config))
+                .describedAs("Class annotated with failing @ConditionalOnClass should not generate any beans")
+                .isEmpty();
+    }
+
     @Repository(name = "repo")
     class Test1 {
     }
@@ -190,6 +202,7 @@ class BeanDiscoveryServiceTest {
 
     @Configuration
     @ConditionalOnClass(Test12.class)
+    @ConditionalOnClassName("com.yawl.beans.isolated.BeanDiscoveryServiceTest$Test12")
     class Test13 {
         @Bean
         public Test15 test15() {
