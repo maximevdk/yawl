@@ -4,6 +4,7 @@ import com.yawl.MapPropertySource;
 import com.yawl.annotations.Bean;
 import com.yawl.annotations.Conditional;
 import com.yawl.annotations.ConditionalOnClass;
+import com.yawl.annotations.ConditionalOnClassName;
 import com.yawl.annotations.Configuration;
 import com.yawl.annotations.HttpClient;
 import com.yawl.annotations.Import;
@@ -92,7 +93,7 @@ class BeanDiscoveryServiceTest {
                 .isEmpty();
 
         result = service.discoverFromConfigClass(Test14.class);
-        assertThat(result).describedAs("Class annotated with failing @ConditionalOnClass should not generate any beans")
+        assertThat(result).describedAs("Class annotated with failing @ConditionalOnClassName should not generate any beans")
                 .isEmpty();
     }
 
@@ -148,7 +149,7 @@ class BeanDiscoveryServiceTest {
         }
 
         @Bean
-        @ConditionalOnClass(name = "com.yawl.beans.isolated.BeanDiscoveryServiceTest.Missing")
+        @ConditionalOnClassName("com.yawl.beans.isolated.BeanDiscoveryServiceTest.Missing")
         public Test9 beanWithConditionalClassUnavailable() {
             return new Test9();
         }
@@ -196,14 +197,14 @@ class BeanDiscoveryServiceTest {
         }
 
         @Bean
-        @ConditionalOnClass(name = "com.yawl.beans.isolated.BeanDiscoveryServiceTest.Missing")
+        @ConditionalOnClassName("com.yawl.beans.isolated.BeanDiscoveryServiceTest.Missing")
         public Test16 test16() {
             return new Test16();
         }
     }
 
     @Configuration
-    @ConditionalOnClass(name = "com.yawl.beans.isolated.BeanDiscoveryServiceTest.Missing")
+    @ConditionalOnClassName("com.yawl.beans.isolated.BeanDiscoveryServiceTest.Missing")
     class Test14 {
     }
 

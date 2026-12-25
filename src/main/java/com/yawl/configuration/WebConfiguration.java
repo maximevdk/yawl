@@ -23,8 +23,8 @@ import tools.jackson.databind.json.JsonMapper;
 import java.util.List;
 
 @Configuration
-@Conditional(property = "application.web.enabled", value = "true")
 @ConditionalOnClass(Tomcat.class)
+@Conditional(property = "application.web.enabled", value = "true")
 public class WebConfiguration {
 
     @Bean(name = CommonBeans.MANAGEMENT_SERVLET_NAME)
