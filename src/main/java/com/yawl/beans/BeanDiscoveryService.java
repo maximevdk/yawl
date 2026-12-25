@@ -2,6 +2,8 @@ package com.yawl.beans;
 
 import com.yawl.annotations.Bean;
 import com.yawl.annotations.Conditional;
+import com.yawl.annotations.ConditionalOnClass;
+import com.yawl.annotations.ConditionalOnClassName;
 import com.yawl.annotations.Configuration;
 import com.yawl.annotations.Discoverable;
 import com.yawl.annotations.HttpClient;
@@ -10,18 +12,21 @@ import com.yawl.beans.model.BeanDefinition;
 import com.yawl.common.util.BeanUtil;
 import com.yawl.common.util.StringUtils;
 import com.yawl.configuration.Environment;
+import io.github.classgraph.AnnotationInfo;
 import io.github.classgraph.ClassGraph;
 import io.github.classgraph.ClassInfo;
 import io.github.classgraph.MethodInfo;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.lang.reflect.AnnotatedElement;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Method;
 import java.lang.reflect.Parameter;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.HashSet;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -63,6 +68,7 @@ public class BeanDiscoveryService {
                     .stream()
                     .filter(not(ClassInfo::isAnnotation))
                     .filter(this::hasEnabledCondition)
+                    .filter(this::hasEnabledConditionOnPresentClass)
                     .flatMap(this::map)
                     .collect(Collectors.toSet());
         }
@@ -81,6 +87,7 @@ public class BeanDiscoveryService {
                     .stream()
                     .filter(not(ClassInfo::isAnnotation))
                     .filter(this::hasEnabledCondition)
+                    .filter(this::hasEnabledConditionOnPresentClass)
                     .flatMap(this::map)
                     .collect(Collectors.toSet());
         }
@@ -91,8 +98,17 @@ public class BeanDiscoveryService {
             throw new IllegalArgumentException("No config class provided");
         }
 
-        var condition = configClass.getAnnotation(Conditional.class);
-        if (condition != null && !hasEnabledCondition(condition)) {
+        if (!hasEnabledConditionOnPresentClass(configClass.getAnnotation(ConditionalOnClass.class))) {
+            log.trace("Ignored config class {} because conditional class not found on classpath", configClass);
+            return Set.of();
+        }
+
+        if (!hasEnabledConditionOnPresentClass(configClass.getAnnotation(ConditionalOnClassName.class))) {
+            log.trace("Ignored config class {} because conditional class not found on classpath", configClass);
+            return Set.of();
+        }
+
+        if (!hasEnabledCondition(configClass.getAnnotation(Conditional.class))) {
             log.trace("Ignored config class {} because property does not match", configClass);
             return Set.of();
         }
@@ -119,6 +135,7 @@ public class BeanDiscoveryService {
         Stream.of(configClass.getDeclaredMethods())
                 .filter(method -> method.isAnnotationPresent(Bean.class))
                 .filter(this::hasEnabledCondition)
+                .filter(this::hasEnabledConditionOnPresentClass)
                 .map(this::map)
                 .forEach(definitions::add);
 
@@ -130,6 +147,7 @@ public class BeanDiscoveryService {
             var methods = info.getDeclaredMethodInfo().stream()
                     .filter(methodInfo -> methodInfo.hasAnnotation(Bean.class))
                     .filter(this::hasEnabledCondition)
+                    .filter(this::hasEnabledConditionOnPresentClass)
                     .map(MethodInfo::loadClassAndGetMethod)
                     .map(this::map);
             var configuration = info.getDeclaredConstructorInfo().stream()
@@ -173,33 +191,87 @@ public class BeanDiscoveryService {
     }
 
     private boolean hasEnabledCondition(MethodInfo info) {
-        if (!info.hasAnnotation(Conditional.class)) {
-            return true;
-        }
+        var conditional = (Conditional) Optional.ofNullable(info.getAnnotationInfo(Conditional.class))
+                .map(AnnotationInfo::loadClassAndInstantiate)
+                .orElse(null);
 
-        var conditional = (Conditional) info.getAnnotationInfo(Conditional.class).loadClassAndInstantiate();
         return hasEnabledCondition(conditional);
     }
 
-    private boolean hasEnabledCondition(Method method) {
-        if (!method.isAnnotationPresent(Conditional.class)) {
-            return true;
-        }
+    private boolean hasEnabledConditionOnPresentClass(MethodInfo info) {
+        var conditionalOnClass = (ConditionalOnClass) Optional.ofNullable(info.getAnnotationInfo(ConditionalOnClass.class))
+                .map(AnnotationInfo::loadClassAndInstantiate)
+                .orElse(null);
+        var conditionalOnClassName = (ConditionalOnClassName) Optional.ofNullable(info.getAnnotationInfo(ConditionalOnClassName.class))
+                .map(AnnotationInfo::loadClassAndInstantiate)
+                .orElse(null);
 
+        return hasEnabledConditionOnPresentClass(conditionalOnClass) && hasEnabledConditionOnPresentClass(conditionalOnClassName);
+    }
+
+    private boolean hasEnabledCondition(Method method) {
         var conditional = method.getAnnotation(Conditional.class);
         return hasEnabledCondition(conditional);
     }
 
-    private boolean hasEnabledCondition(ClassInfo info) {
-        if (!info.hasAnnotation(Conditional.class)) {
-            return true;
-        }
+    private boolean hasEnabledConditionOnPresentClass(AnnotatedElement element) {
+        var conditionalOnClass = element.getAnnotation(ConditionalOnClass.class);
+        var conditionalOnClassName = element.getAnnotation(ConditionalOnClassName.class);
 
-        var conditional = (Conditional) info.getAnnotationInfo(Conditional.class).loadClassAndInstantiate();
+        return hasEnabledConditionOnPresentClass(conditionalOnClass) && hasEnabledConditionOnPresentClass(conditionalOnClassName);
+    }
+
+    private boolean hasEnabledCondition(ClassInfo info) {
+        var conditional = (Conditional) Optional.ofNullable(info.getAnnotationInfo(Conditional.class))
+                .map(AnnotationInfo::loadClassAndInstantiate)
+                .orElse(null);
         return hasEnabledCondition(conditional);
     }
 
+    private boolean hasEnabledConditionOnPresentClass(ClassInfo info) {
+        var conditionalOnClass = (ConditionalOnClass) Optional.ofNullable(info.getAnnotationInfo(ConditionalOnClass.class))
+                .map(AnnotationInfo::loadClassAndInstantiate)
+                .orElse(null);
+        var conditionalOnClassName = (ConditionalOnClassName) Optional.ofNullable(info.getAnnotationInfo(ConditionalOnClassName.class))
+                .map(AnnotationInfo::loadClassAndInstantiate)
+                .orElse(null);
+
+        return hasEnabledConditionOnPresentClass(conditionalOnClass)
+                && hasEnabledConditionOnPresentClass(conditionalOnClassName);
+    }
+
     private boolean hasEnabledCondition(Conditional conditional) {
+        if (conditional == null) {
+            return true;
+        }
+
         return environment.containsPropertyWithValue(conditional.property(), conditional.value());
+    }
+
+    private boolean hasEnabledConditionOnPresentClass(ConditionalOnClass conditional) {
+        if (conditional == null) {
+            return true;
+        }
+
+        try {
+            conditional.value(); // throws if the referenced class is missing
+            return true;
+        } catch (TypeNotPresentException ex) {
+            return false;
+        }
+    }
+
+    private boolean hasEnabledConditionOnPresentClass(ConditionalOnClassName conditional) {
+        if (conditional == null) {
+            return true;
+        }
+
+        try {
+            Class.forName(conditional.value(), false, getClass().getClassLoader());
+            return true;
+        } catch (ClassNotFoundException | LinkageError ex) {
+            //the class do not exist, return false
+            return false;
+        }
     }
 }

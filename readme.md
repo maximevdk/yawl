@@ -97,3 +97,25 @@ public class ApplicationConfiguration {
     }
 }
 ```
+
+### Loading beans only when a class is on the classpath
+Use `@ConditionalOnClass` on a component, a configuration class or a `@Bean` method to support optional dependencies.
+
+```java
+@Configuration
+@ConditionalOnClass(PrometheusMeterRegistry.class)
+public class PrometheusConfiguration {
+    // only loaded when the application adds the Prometheus registry
+}
+```
+
+Use `@ConditionalOnClassName` with the fully qualified name when the class is not available at compile time:
+
+```java
+@ConditionalOnClassName("io.micrometer.prometheusmetrics.PrometheusMeterRegistry")
+```
+
+- When several conditions are combined, including `@Conditional`, all of them must pass.
+- If a `@Bean` method has an optional type in its signature, put it in its own configuration class and add the
+  condition to that class. A condition on the method is not enough, because reading the methods of a class
+  fails when any signature uses a missing class.
