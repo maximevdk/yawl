@@ -3,6 +3,7 @@ package com.yawl.beans.isolated;
 import com.yawl.MapPropertySource;
 import com.yawl.annotations.Bean;
 import com.yawl.annotations.Conditional;
+import com.yawl.annotations.ConditionalOnClass;
 import com.yawl.annotations.Configuration;
 import com.yawl.annotations.HttpClient;
 import com.yawl.annotations.Import;
@@ -28,10 +29,10 @@ class BeanDiscoveryServiceTest {
     @Test
     void discoverAll() {
         var result = service.discoverAll(getClass().getPackage());
-        assertThat(result).hasSize(8);
+        assertThat(result).hasSize(10); //amount of eligible classes and config classes
         assertThat(result).extracting(BeanDefinition::type)
-                .map(Class::getName)
-                .containsExactlyInAnyOrder(Test1.class.getName(), Test2.class.getName(), Test3.class.getName(), Test4.class.getName(), Test5.class.getName(), Test6.class.getName(), Test7.class.getName(), Test11.class.getName());
+                .map(Class::getTypeName)
+                .containsExactlyInAnyOrder(Test1.class.getName(), Test2.class.getName(), Test3.class.getName(), Test4.class.getName(), Test5.class.getName(), Test6.class.getName(), Test7.class.getName(), Test11.class.getName(), Test13.class.getName(), Test15.class.getName());
 
         var test3 = result.stream()
                 .filter(definition -> definition.type() == Test3.class)
@@ -87,7 +88,11 @@ class BeanDiscoveryServiceTest {
     @Test
     void discoverFromConfigClass_configClass_conditionNotMet_returnsEmpty() {
         var result = service.discoverFromConfigClass(Test8.class);
-        assertThat(result)
+        assertThat(result).describedAs("Class annotated with failing @Conditional should not generate any beans")
+                .isEmpty();
+
+        result = service.discoverFromConfigClass(Test14.class);
+        assertThat(result).describedAs("Class annotated with failing @ConditionalOnClass should not generate any beans")
                 .isEmpty();
     }
 
@@ -141,6 +146,12 @@ class BeanDiscoveryServiceTest {
         public Test9 beanWithConditionalDisabled() {
             return new Test9();
         }
+
+        @Bean
+        @ConditionalOnClass(name = "com.yawl.beans.isolated.BeanDiscoveryServiceTest.Missing")
+        public Test9 beanWithConditionalClassUnavailable() {
+            return new Test9();
+        }
     }
 
     @Configuration
@@ -174,6 +185,31 @@ class BeanDiscoveryServiceTest {
     }
 
     class Test12 {
+    }
 
+    @Configuration
+    @ConditionalOnClass(Test12.class)
+    class Test13 {
+        @Bean
+        public Test15 test15() {
+            return new Test15();
+        }
+
+        @Bean
+        @ConditionalOnClass(name = "com.yawl.beans.isolated.BeanDiscoveryServiceTest.Missing")
+        public Test16 test16() {
+            return new Test16();
+        }
+    }
+
+    @Configuration
+    @ConditionalOnClass(name = "com.yawl.beans.isolated.BeanDiscoveryServiceTest.Missing")
+    class Test14 {
+    }
+
+    class Test15 {
+    }
+
+    class Test16 {
     }
 }

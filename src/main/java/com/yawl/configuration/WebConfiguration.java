@@ -5,6 +5,7 @@ import com.yawl.TomcatWebServer;
 import com.yawl.WebServer;
 import com.yawl.annotations.Bean;
 import com.yawl.annotations.Conditional;
+import com.yawl.annotations.ConditionalOnClass;
 import com.yawl.annotations.Configuration;
 import com.yawl.beans.model.CommonBeans;
 import com.yawl.common.JsonHttpResponseWriter;
@@ -16,12 +17,14 @@ import com.yawl.http.QueryParamArgumentResolver;
 import com.yawl.http.RequestBodyArgumentResolver;
 import com.yawl.http.RequestHeaderArgumentResolver;
 import com.yawl.http.ServletRequestArgumentResolver;
+import org.apache.catalina.startup.Tomcat;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.util.List;
 
 @Configuration
 @Conditional(property = "application.web.enabled", value = "true")
+@ConditionalOnClass(Tomcat.class)
 public class WebConfiguration {
 
     @Bean(name = CommonBeans.MANAGEMENT_SERVLET_NAME)
